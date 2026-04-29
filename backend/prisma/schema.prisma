@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            Int             @id @default(autoincrement())
+  email         String          @unique
+  passwordHash  String
+  name          String
+  role          String          @default("STUDENT") // STUDENT, TRAINER, ADMIN
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  enrollments   Enrollment[]    @relation("StudentEnrollments")
+  assigned      Enrollment[]    @relation("TrainerAssignments")
+  progress      VideoProgress[]
+  refreshTokens RefreshToken[]
+}
+
+model Subject {
+  id          Int          @id @default(autoincrement())
+  title       String
+  slug        String       @unique
+  description String
+  isPublished Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  sections    Section[]
+  enrollments Enrollment[]
+}
+
+model Section {
+  id         Int      @id @default(autoincrement())
+  subjectId  Int
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  title      String
+  orderIndex Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  videos     Video[]
+
+  @@unique([subjectId, orderIndex])
+}
+
+model Video {
+  id              Int      @id @default(autoincrement())
+  sectionId       Int
+  section         Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  youtubeUrl      String
+  orderIndex      Int
+  durationSeconds Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  progress        VideoProgress[]
+
+  @@unique([sectionId, orderIndex])
+}
+
+model Enrollment {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  student      User     @relation("StudentEnrollments", fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId    Int
+  subject      Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  assignedById Int?
+  assignedBy   User?    @relation("TrainerAssignments", fields: [assignedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@unique([studentId, subjectId])
+}
+
+model VideoProgress {
+  id                  Int       @id @default(autoincrement())
+  userId              Int
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId             Int
+  video               Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  lastPositionSeconds Int       @default(0)
+  isCompleted         Boolean   @default(false)
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([userId, videoId])
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, tokenHash])
+}
