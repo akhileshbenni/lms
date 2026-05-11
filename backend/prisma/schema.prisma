@@ -7,6 +7,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -22,6 +23,8 @@ model User {
   assigned      Enrollment[]    @relation("TrainerAssignments")
   progress      VideoProgress[]
   refreshTokens RefreshToken[]
+  createdAttendance AttendanceSession[] @relation("CreatedAttendance")
+  attendanceRecords AttendanceRecord[]  @relation("StudentAttendance")
 }
 
 model Subject {
@@ -35,6 +38,7 @@ model Subject {
 
   sections    Section[]
   enrollments Enrollment[]
+  attendanceSessions AttendanceSession[]
 }
 
 model Section {
@@ -106,4 +110,75 @@ model RefreshToken {
   createdAt DateTime  @default(now())
 
   @@index([userId, tokenHash])
+}
+
+model PracticeSet {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  level       String   @default("Beginner") // Beginner, Intermediate, Advanced
+  totalPoints Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions   PracticeQuestion[]
+}
+
+model PracticeQuestion {
+  id            Int         @id @default(autoincrement())
+  practiceSetId Int
+  practiceSet   PracticeSet @relation(fields: [practiceSetId], references: [id], onDelete: Cascade)
+  title         String
+  content       String
+  points        Int         @default(10)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Assessment {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  durationMin Int      @default(60) // Duration in minutes
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions   AssessmentQuestion[]
+}
+
+model AssessmentQuestion {
+  id           Int        @id @default(autoincrement())
+  assessmentId Int
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question     String
+  options      String     // JSON string array of options
+  answer       String     // The correct option
+  points       Int        @default(1)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model AttendanceSession {
+  id          Int      @id @default(autoincrement())
+  subjectId   Int
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdById Int
+  createdBy   User     @relation("CreatedAttendance", fields: [createdById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  records     AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id        Int               @id @default(autoincrement())
+  sessionId Int
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId Int
+  student   User              @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+  status    String            @default("PRESENT") // PRESENT, ABSENT
+  markedAt  DateTime          @default(now())
+
+  @@unique([sessionId, studentId])
 }

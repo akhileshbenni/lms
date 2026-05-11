@@ -13,7 +13,7 @@ export class SubjectController {
 
   static async getTree(req: Request, res: Response) {
     try {
-      const subjectId = parseInt(req.params.subjectId);
+      const subjectId = parseInt(req.params.subjectId as string);
       const userId = req.user!.userId;
       
       const tree = await SubjectService.getSubjectTree(subjectId, userId);

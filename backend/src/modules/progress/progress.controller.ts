@@ -4,7 +4,7 @@ import { ProgressService } from "./progress.service";
 export class ProgressController {
   static async updateVideoProgress(req: Request, res: Response) {
     try {
-      const videoId = parseInt(req.params.videoId);
+      const videoId = parseInt(req.params.videoId as string);
       const userId = req.user!.userId;
       const { lastPositionSeconds, isCompleted } = req.body;
 
@@ -17,7 +17,7 @@ export class ProgressController {
 
   static async getVideoProgress(req: Request, res: Response) {
     try {
-      const videoId = parseInt(req.params.videoId);
+      const videoId = parseInt(req.params.videoId as string);
       const userId = req.user!.userId;
 
       const progress = await ProgressService.getVideoProgress(userId, videoId);
@@ -29,7 +29,7 @@ export class ProgressController {
 
   static async getSubjectProgress(req: Request, res: Response) {
     try {
-      const subjectId = parseInt(req.params.subjectId);
+      const subjectId = parseInt(req.params.subjectId as string);
       const userId = req.user!.userId;
 
       const progress = await ProgressService.getSubjectProgress(userId, subjectId);
